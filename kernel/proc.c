@@ -11,12 +11,15 @@
 struct queue queues[LEVELS * 2];
 struct proc proc[NPROC];
 
-static int act_set = 0;
+int act_set = 0;
 struct spinlock act_set_lock;
+struct spinlock schedlog_lk;
+int schedlog_ctr = 100;
 
 void queueinit()
 {
   initlock(&act_set_lock, "act_set_lock");
+  initlock(&schedlog_lk, "schedlog_lock");
   struct queue *q;
 
   for (int i = 0; i < LEVELS; i++)
@@ -114,6 +117,7 @@ void transfer_running(struct queue *o, struct queue *d)
     acquire(&d->lock);
     if (p->state == RUNNING && p->rlevel == o->set_idx)
     {
+      printf("found running\n");
       p->rlevel = d->set_idx;
       p->quantum = MQSS_PROC_QUANTUM;
     }
@@ -164,6 +168,7 @@ void level_q_exp(struct queue *o)
     }
   }
 
+  // account for expired
   o->quantum = MQSS_LEVEL_QUANTUM;
 }
 
@@ -224,26 +229,15 @@ void scheduler_mqss(){
     {
       acquire(&q->lock);
 
-      printf("QUEUE %d: ", q->abs_idx);
-      for (int i = q->qr; i < q->qw; i++)
-      {
-         struct proc *p = q->queue[i];
-         printf("| %s |", p->name); 
-      }
-
-       printf("\n");
-
       if (q->qr != q->qw)
       {
         p = dequeue(q);
         release(&q->lock);
         acquire(&p->lock);
         c->proc = p;
+        p->state = RUNNING;
 
-
-        printf("switching into process: %s, CPU %d\n", p->name, cpuid());
         swtch(&c->context, &p->context);
-        printf("switching out of process: %s, CPU %d\n", p->name, cpuid());
 
         c->proc = 0;
         found = 1;
@@ -260,7 +254,6 @@ void scheduler_mqss(){
     acquire(&act_set_lock);
     if (!found && act_before == act_set)
     {
-      printf("changing set\n");
       //jprintf("started change set, CPU %d\n", cpuid());
       change_set();
       // printf("ended change set, CPU %d\n", cpuid());
@@ -826,7 +819,7 @@ void
 sleep(void *chan, struct spinlock *lk)
 {
   struct proc *p = myproc();
-  printf("putting process %s to sleep\n", p->name);
+  // printf("putting process %s to sleep\n", p->name);
   
   // Must acquire p->lock in order to
   // change p->state and then call sched.
@@ -863,7 +856,7 @@ wakeup(void *chan)
     if(p != myproc()){
       acquire(&p->lock);
       if(p->state == SLEEPING && p->chan == chan) {
-        printf("waking up %s\n", p->name);
+        // printf("waking up %s\n", p->name);
         p->state = RUNNABLE;
         struct queue *q = &queues[p->slevel];
         acquire(&q->lock);
@@ -980,4 +973,15 @@ procdump(void)
     printf("%d %s %s", p->pid, state, p->name);
     printf("\n");
   }
+}
+
+int
+schedlog(int ticks)
+{
+  acquire(&schedlog_lk);
+  if (ticks > schedlog_ctr)
+    schedlog_ctr = ticks;
+  release(&schedlog_lk);
+
+  return 0;
 }
