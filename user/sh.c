@@ -73,6 +73,7 @@ runcmd(struct cmd *cmd)
     panic("runcmd");
 
   case EXEC:
+    printf("the case is execute: SHELL\n");
     ecmd = (struct execcmd*)cmd;
     if(ecmd->argv[0] == 0)
       exit(1);
@@ -171,6 +172,7 @@ main(void)
     } else {
       if(fork1() == 0)
         runcmd(parsecmd(cmd));
+      printf("PUTTING THE SHELL TO SLEEP\n");
       wait(0);
     }
   }

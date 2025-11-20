@@ -100,6 +100,7 @@ usertrap(void)
     acquire(&p->lock);
     if (p->quantum == 0)
     {
+      printf("process quantum expired\n");
       proc_q_exp(p);
       release(&p->lock);
       release(&act_set_lock);
@@ -188,6 +189,7 @@ kerneltrap()
 
     if (q->quantum == 0)
     {
+      printf("queue %d expired quantum\n", q->abs_idx);
       level_q_exp(q);
     } else {
       acquire(&q->lock);
@@ -198,6 +200,7 @@ kerneltrap()
     acquire(&p->lock);
     if (p->quantum == 0)
     {
+      printf("process %d expired quantum\n", p->pid);
       proc_q_exp(p);
       release(&p->lock);
       release(&act_set_lock);

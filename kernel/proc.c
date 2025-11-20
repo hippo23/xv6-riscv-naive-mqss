@@ -224,13 +224,14 @@ void scheduler_mqss(){
     {
       acquire(&q->lock);
 
+      printf("QUEUE %d: ", q->abs_idx);
       for (int i = q->qr; i < q->qw; i++)
       {
-        // struct proc *p = q->queue[i];
-        // printf("| %s |", p->name); 
+         struct proc *p = q->queue[i];
+         printf("| %s |", p->name); 
       }
 
-      // printf("\n");
+       printf("\n");
 
       if (q->qr != q->qw)
       {
@@ -240,9 +241,9 @@ void scheduler_mqss(){
         c->proc = p;
 
 
-        // printf("switching into process: %s, CPU %d\n", p->name, cpuid());
+        printf("switching into process: %s, CPU %d\n", p->name, cpuid());
         swtch(&c->context, &p->context);
-        // printf("switching out of process: %s, CPU %d\n", p->name, cpuid());
+        printf("switching out of process: %s, CPU %d\n", p->name, cpuid());
 
         c->proc = 0;
         found = 1;
@@ -259,6 +260,7 @@ void scheduler_mqss(){
     acquire(&act_set_lock);
     if (!found && act_before == act_set)
     {
+      printf("changing set\n");
       //jprintf("started change set, CPU %d\n", cpuid());
       change_set();
       // printf("ended change set, CPU %d\n", cpuid());
@@ -529,7 +531,6 @@ growproc(int n)
 int
 kfork(void)
 {
-  printf("started forking\n");
   int i, pid;
   struct proc *np;
   struct proc *p = myproc();
@@ -560,6 +561,7 @@ kfork(void)
       np->ofile[i] = filedup(p->ofile[i]);
   np->cwd = idup(p->cwd);
 
+  printf("%s, %s\n", np->name, p->name);
   safestrcpy(np->name, p->name, sizeof(p->name));
 
   pid = np->pid;
@@ -824,6 +826,7 @@ void
 sleep(void *chan, struct spinlock *lk)
 {
   struct proc *p = myproc();
+  printf("putting process %s to sleep\n", p->name);
   
   // Must acquire p->lock in order to
   // change p->state and then call sched.
@@ -860,6 +863,7 @@ wakeup(void *chan)
     if(p != myproc()){
       acquire(&p->lock);
       if(p->state == SLEEPING && p->chan == chan) {
+        printf("waking up %s\n", p->name);
         p->state = RUNNABLE;
         struct queue *q = &queues[p->slevel];
         acquire(&q->lock);

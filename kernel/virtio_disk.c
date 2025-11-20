@@ -229,6 +229,7 @@ virtio_disk_rw(struct buf *b, int write)
     if(alloc3_desc(idx) == 0) {
       break;
     }
+    printf("waiting for buffer stuff VIRTIODSK\n");
     sleep(&disk.free[0], &disk.vdisk_lock);
   }
 

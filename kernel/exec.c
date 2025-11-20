@@ -26,6 +26,7 @@ int flags2perm(int flags)
 int
 kexec(char *path, char **argv)
 {
+  // printf("running execute\n");
   char *s, *last;
   int i, off;
   uint64 argc, sz = 0, sp, ustack[MAXARG], stackbase;
@@ -43,6 +44,7 @@ kexec(char *path, char **argv)
     return -1;
   }
   ilock(ip);
+
 
   // Read the ELF header.
   if(readi(ip, 0, (uint64)&elf, 0, sizeof(elf)) != sizeof(elf))
@@ -135,6 +137,8 @@ kexec(char *path, char **argv)
   p->trapframe->sp = sp; // initial stack pointer
   proc_freepagetable(oldpagetable, oldsz);
 
+
+  // printf("finished execute\n");
   return argc; // this ends up in a0, the first argument to main(argc, argv)
 
  bad:

@@ -9,6 +9,7 @@ struct sleeplock;
 struct stat;
 struct superblock;
 struct queue;
+struct rwlock;
 
 // bio.c
 void binit(void);
@@ -123,6 +124,11 @@ void acquiresleep(struct sleeplock *);
 void releasesleep(struct sleeplock *);
 int holdingsleep(struct sleeplock *);
 void initsleeplock(struct sleeplock *, char *);
+void initrwlock(struct rwlock *, char *);
+void acquire_read(struct rwlock *);
+void release_read(struct rwlock *);
+void acquire_write(struct rwlock *);
+void release_write(struct rwlock *);
 
 // string.c
 int memcmp(const void *, const void *, uint);
